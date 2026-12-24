@@ -20,10 +20,8 @@ class ValidatorSameStrings(Validator):
     required_type = str
 
     def _validate_data_node(self, data_node):
-        inst_wrappers = data_node.parent.data_nodes
-        for inst_wrapper in inst_wrappers:
-            if inst_wrapper.data != inst_wrappers[0].data:
-                raise Exception("Not all instances are equal")
+        if data_node.data != data_node.parent.data_nodes[0].data:
+            raise Exception("Not all instances are equal")
 
 
 class ValidatorStringIsA(Validator):
@@ -37,6 +35,7 @@ def test_all_instances_equal():
     # test success
     session = Session()
     CollectorString(parent=session)
+    ValidatorSameStrings(parent=session)
     session.run()
     collector = session.children[0]
     print(session.report())
@@ -46,11 +45,12 @@ def test_all_instances_equal():
 
     # test fail
     session = Session()
-    CollectorString(parent=session)
+    CollectStringABC(parent=session)
     ValidatorSameStrings(parent=session)
     session.run()
 
-    assert session.children[0].data_nodes[0].state == NodeState.FAIL
+    data_nodes = session.children[0].data_nodes
+    assert [node.state for node in data_nodes] == [NodeState.SUCCEED, NodeState.FAIL, NodeState.FAIL]
     print(session.report())
 
 

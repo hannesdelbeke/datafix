@@ -4,7 +4,13 @@ from datafix.core.node import Node
 class Action(Node):
     """
     An Action is a Node that can run a method, and saves the result
+
+    is_fix: set to True if this action repairs the data it runs on.
+        Add it to Validator.child_actions, and Session.fix() (Fix All in the UI) runs it on every failed result.
+        The UI validates again after running a fix.
     """
+
+    is_fix = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -35,4 +41,6 @@ class Run(Action):
     """Action to re-run a Node, e.g. re-validate a validator."""
 
     def run(self):
-        self.parent.run()
+        # track the state, a node that overrides run() can raise
+        with self.parent.node_state_setter():
+            self.parent.run()

@@ -1,17 +1,25 @@
-import logging
 from typing import Type, Optional, Generator
 from datafix.core.collector import Collector
 from datafix.core.node import Node, NodeState
+from datafix.core.validator import Validator
+
+
+class _ActiveSession:
+    """class property, since chaining classmethod & property was removed in Python 3.13"""
+
+    def __get__(self, instance, owner) -> "Session":
+        return Session._active_session or owner(name="default session")
 
 
 class Session(Node):
     """some kind of canvas or context, that contains plugins etc"""
 
-    __active_session: "Optional[Session]" = None
+    _active_session: "Optional[Session]" = None
+    active: "Session" = _ActiveSession()  # The active session (the latest one created)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        type(self).__active_session = self
+        Session._active_session = self
         self.adapters = []
 
     def append(self, node: Type[Node]):
@@ -42,9 +50,30 @@ class Session(Node):
     def run(self):
         self.state = NodeState.RUNNING
         for node in self.children:
-            with node.node_state_setter():
-                node.run()
-        self.set_state_from_children()
+            node.state = NodeState.INIT  # if a node stops the session, the next ones shouldn't show an old state
+            node.message = ""
+        try:
+            for node in self.children:
+                with node.node_state_setter():
+                    node.run()
+        finally:
+            # a node with continue_on_fail=False raises, don't stay stuck in RUNNING
+            self.set_state_from_children()
+
+    def fix(self):
+        """
+        run the fix actions of every failed result, and validate again. returns the actions that ran.
+        we validate after each validator, since a fix can change the data. e.g. renaming a mesh
+        """
+        actions = []
+        for node in list(self.children):
+            if not isinstance(node, Validator):
+                continue
+            new_actions = node.fix()
+            if new_actions:
+                actions.extend(new_actions)
+                self.run()
+        return actions
 
     def adapt(self, instance, required_type: "type"):
         if not required_type:
@@ -56,11 +85,15 @@ class Session(Node):
             return instance
 
         # for all other instances not of the matching type, we attempt to adapt to type
-        # if possible we collect, if no adapter is found, we skip the instance
-        # this should not fail, but skip! # todo
+        # validators already skipped data that has no adapter
+        adapter = self.find_adapter(instance, required_type)
+        return adapter.run(instance) if adapter else instance
+
+    def find_adapter(self, instance, required_type: "type"):
+        """get the adapter that converts this instance to the required type, None if there isn't any"""
         for adapter in self.adapters:
-            if adapter.type_output == required_type and type(instance) in adapter.input_types:
-                return adapter.run(instance)
+            if adapter.type_output == required_type and type(instance) in (adapter.input_types or ()):
+                return adapter
         return None
 
     def register_adapter(self, adapter):
@@ -68,9 +101,3 @@ class Session(Node):
 
     def __str__(self) -> str:
         return f"Session({self.name})"
-
-    @classmethod
-    @property
-    def active(cls) -> "Session":
-        """The active session (the latest one created)"""
-        return cls.__active_session or cls(name="default session")

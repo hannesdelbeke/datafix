@@ -1,7 +1,7 @@
 try:
-    from PySide6 import QtWidgets, QtGui
-except:
-    from PySide2 import QtWidgets, QtGui
+    from PySide6 import QtCore, QtGui, QtWidgets
+except ImportError:
+    from PySide2 import QtCore, QtGui, QtWidgets
 
 
 class States:
@@ -10,57 +10,82 @@ class States:
     FAIL = 3
     WARNING = 4
     DISABLED = 5
+    SKIPPED = 6
 
 
-def color_item(item: QtWidgets.QListWidgetItem, state=States.INIT, color_text=False, add_icon=1):
+def _state_style(state):
+    """return the color and symbol of a state"""
+    if state == States.INIT:
+        return "lightgray", ""
+    if state == States.FAIL:
+        return "red", "cross"
+    if state == States.WARNING:
+        return "orange", "exclamation"
+    if state == States.SUCCESS:
+        return "limegreen", "check"
+    if state in (States.DISABLED, States.SKIPPED):
+        return "gray", "dash"
+    return "magenta", "exclamation"  # unknown state
+
+
+def state_icon(state, size=32) -> QtGui.QIcon:
+    """
+    a colored circle with a symbol, so states don't rely on color alone.
+    drawn instead of using emojis, since those are invisible if the app has no emoji font
+    """
+    color, symbol = _state_style(state)
+    pixmap = QtGui.QPixmap(size, size)
+    pixmap.fill(QtCore.Qt.transparent)
+
+    painter = QtGui.QPainter(pixmap)
+    painter.setRenderHint(QtGui.QPainter.Antialiasing)
+    painter.scale(size / 32, size / 32)
+    painter.setPen(QtCore.Qt.NoPen)
+    painter.setBrush(QtGui.QColor(color))
+    painter.drawEllipse(3, 3, 26, 26)
+
+    pen = QtGui.QPen(QtGui.QColor("white"), 4)
+    pen.setCapStyle(QtCore.Qt.RoundCap)
+    painter.setPen(pen)
+    lines = {
+        "cross": [(11, 11, 21, 21), (21, 11, 11, 21)],
+        "check": [(10, 17, 14, 21), (14, 21, 22, 12)],
+        "exclamation": [(16, 9, 16, 17), (16, 23, 16, 23)],
+        "dash": [(11, 16, 21, 16)],
+    }
+    for x1, y1, x2, y2 in lines.get(symbol, []):
+        painter.drawLine(QtCore.QPointF(x1, y1), QtCore.QPointF(x2 + 0.01, y2))  # offset draws a dot if x1,y1 == x2,y2
+    painter.end()
+
+    # same icon when selected, else Qt tints it with the selection color
+    icon = QtGui.QIcon(pixmap)
+    icon.addPixmap(pixmap, QtGui.QIcon.Selected)
+    return icon
+
+
+def color_item(item: QtWidgets.QListWidgetItem, state=States.INIT, color_text=False, add_icon=True):
     """color a qlist widget item based on state
 
-    color_text: if True, color the text of the item, if not rely on the color of the square
-    add_icon: if True, adds an icon to the item text
+    color_text: if True, color the text of the item, if not rely on the color of the icon
+    add_icon: if True, adds a state icon to the item
     """
     if not item:
         raise ValueError("item is None")
 
-    if state == States.INIT:
-        color = "white"
-        icon = "🔲"  # white square
-    elif state == States.FAIL:
-        color = "red"
-        # icon = "🟥"  # red square
-        icon = "❌"  # cross mark for failure
-    elif state == States.WARNING:
-        color = "orange"
-        # icon = "🟨"  # yellow square
-        icon = "⚠️"  # warning sign
-    elif state == States.SUCCESS:
-        color = "lime"
-        # icon = "🟩"  # green square
-        icon = "✅"  # checkmark for success
-    elif state == States.DISABLED:
-        color = "gray"
-        icon = "⬛"  # black square
-    else:
-        color = "magenta"
-        # icon = '🟪'
-        icon = "❓"  # question mark for unknown state
+    color = QtGui.QColor(_state_style(state)[0])
 
-    # set status icon
     if add_icon:
-        if not item.text()[0].isalnum():  # check if first char is not already a square
-            item_label = icon + item.text()[1:]  # replace first char with square
-        else:
-            item_label = icon + item.text()
-        item.setText(item_label)
+        item.setIcon(state_icon(state))
 
     # color the text
     if color_text:
         # text color will always work, but might clash with selection colors of stylesheets
         # icons do not clash with stylesheet colors
-        item.setForeground(QtGui.QColor(color))
+        item.setForeground(color)
 
     if not add_icon and not color_text:
         # if we don't color the text, we can set the background color as a backup
-        item.setBackground(QtGui.QColor(color))
+        item.setBackground(color)
 
 
 if __name__ == "__main__":
@@ -69,34 +94,13 @@ if __name__ == "__main__":
 
     app = QtWidgets.QApplication(sys.argv)
     widget = QtWidgets.QListWidget()
-    widget.addItem("fail")
-    widget.addItem("success")
-    widget.addItem("warning")
-    widget.addItem("disabled")
-    widget.addItem("init")
-    widget.addItem("unknown")
-
-    widget.addItem("fail")
-    widget.addItem("success")
-    widget.addItem("warning")
-    widget.addItem("disabled")
-    widget.addItem("init")
-    widget.addItem("unknown")
-
+    states = {name: value for name, value in vars(States).items() if name.isupper()}
+    states["UNKNOWN"] = 99
+    for color_text in (False, True):
+        for name, value in states.items():
+            item = QtWidgets.QListWidgetItem(name.lower())
+            widget.addItem(item)
+            color_item(item, value, color_text=color_text)
     widget.show()
-
-    color_item(widget.item(0), States.FAIL, color_text=False)
-    color_item(widget.item(1), States.SUCCESS, color_text=False)
-    color_item(widget.item(2), States.WARNING, color_text=False)
-    color_item(widget.item(3), States.DISABLED, color_text=False)
-    color_item(widget.item(4), States.INIT, color_text=False)
-    color_item(widget.item(5), 99, color_text=False)
-
-    color_item(widget.item(6), States.FAIL, color_text=True)
-    color_item(widget.item(7), States.SUCCESS, color_text=True)
-    color_item(widget.item(8), States.WARNING, color_text=True)
-    color_item(widget.item(9), States.DISABLED, color_text=True)
-    color_item(widget.item(10), States.INIT, color_text=True)
-    color_item(widget.item(11), 99, color_text=True)
 
     sys.exit(app.exec_())
