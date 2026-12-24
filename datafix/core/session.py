@@ -1,5 +1,6 @@
 from typing import Type, Optional, Generator
 from datafix.core.collector import Collector
+from datafix.core.function import create_collector_class, create_validator_class
 from datafix.core.node import Node, NodeState
 from datafix.core.validator import Validator
 
@@ -25,6 +26,42 @@ class Session(Node):
     def append(self, node: Type[Node]):
         # convenience method to add a node to the session, unsure if i ll keep it
         return node(parent=self)
+
+    def add_collector(self, function, name=None) -> Collector:
+        """
+        add a collector from a function that returns a list of data
+
+        name: defaults to the function name
+        """
+        return self.append(create_collector_class(function, name=name))
+
+    def add_check(
+        self, function, fix=None, required_type=None, warning=False, docs_url=None, name=None, **settings
+    ) -> Validator:
+        """
+        add a validator from a function that gets 1 collected item, and raises an error if it's wrong
+
+        fix: optional function that gets the same item, and repairs it
+        required_type: only check data of this type
+        warning: if True, warn instead of fail
+        docs_url: link to a page that explains the check, shown in the UI
+        name: defaults to the function name
+        settings: keyword arguments for the check, and for the fix if it has an argument with the same name.
+            to change them later, edit the settings dict of the returned validator
+
+        e.g. session.add_check(check_mesh_tri_count, fix=reduce_tris, max_tris=500)
+        """
+        return self.append(
+            create_validator_class(
+                function,
+                settings,
+                fix=fix,
+                name=name,
+                required_type=required_type,
+                warning=warning,
+                docs_url=docs_url,
+            )
+        )
 
     def iter_collectors(self, required_type=None) -> "Generator[Collector]":
         """return all collectors that collect the required type"""
