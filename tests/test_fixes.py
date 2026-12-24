@@ -101,7 +101,7 @@ def test_validator_without_data_is_skipped():
 def test_required_type_checks_every_item():
     class CollectMixed(Collector):
         def collect(self):
-            return ["text", 1]
+            return [1, "text", 2]
 
     class ValidateInt(Validator):
         required_type = int
@@ -111,7 +111,7 @@ def test_required_type_checks_every_item():
 
     session = make_session(CollectMixed, ValidateInt)
     session.run()
-    assert [node.data for node in session.children[1].children] == [1]
+    assert [node.data for node in session.children[1].children] == [1, 2]
 
 
 def test_adapter_is_used():
