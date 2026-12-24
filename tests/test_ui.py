@@ -112,3 +112,19 @@ def test_show_keeps_window_alive(window):
     others = [w for w in QtWidgets.QApplication.topLevelWidgets() if isinstance(w, ui.Ui_Form) and w is not window]
     assert others and others[0].isVisible()
     others[0].close()
+
+
+def test_function_check_shows_docstring_and_docs_link(window):
+    def check_name(name):
+        """names should be short"""
+
+    window.session.add_check(check_name, docs_url="https://example.com/?a=1&b=2")
+    window.refresh()
+    window.list_session_nodes.setCurrentRow(2)
+    assert window.text_details.toPlainText() == "names should be short"
+    assert not window.label_docs.isHidden()
+    assert 'href="https://example.com/?a=1&amp;b=2"' in window.label_docs.text()
+
+    for row in (0, 1):  # a collector, and a validator without docs
+        window.list_session_nodes.setCurrentRow(row)
+        assert window.label_docs.isHidden()

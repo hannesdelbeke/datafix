@@ -1,7 +1,7 @@
 try:
-    from PySide6 import QtWidgets
+    from PySide6 import QtCore, QtWidgets
 except ImportError:
-    from PySide2 import QtWidgets
+    from PySide2 import QtCore, QtWidgets
 
 
 class Ui_Form(QtWidgets.QDialog):
@@ -28,6 +28,13 @@ class Ui_Form(QtWidgets.QDialog):
         self.text_details.setPlaceholderText("Select an item to see why it failed. Right-click it for actions.")
         self.text_details.setMaximumHeight(90)
 
+        # link to the documentation of the selected check, hidden if it has none
+        self.label_docs = QtWidgets.QLabel()
+        self.label_docs.setTextFormat(QtCore.Qt.RichText)
+        self.label_docs.setTextInteractionFlags(QtCore.Qt.TextBrowserInteraction)
+        self.label_docs.setOpenExternalLinks(True)
+        self.label_docs.hide()
+
         # get list of collector plugins we just ran
         # self.collectors = list(p for p in self.plugins if pyblish.lib.inrange(
         #     number=p.order,
@@ -50,6 +57,7 @@ class Ui_Form(QtWidgets.QDialog):
         layout = QtWidgets.QVBoxLayout()
         layout.addLayout(hlayout)
         layout.addWidget(self.text_details)
+        layout.addWidget(self.label_docs)
         self.setLayout(layout)
 
         # connect
