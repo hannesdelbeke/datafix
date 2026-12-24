@@ -1,0 +1,23 @@
+.github/workflows/ci.yml
+  s_d185e14dd0c58e::t_dac20a65b68984 7-14,20,22,25-27,30-32,35-36,38,40,44-57,59-63,66-67,69-71,73-74,76-77,79-81,83
+.github/workflows/python-publish.yml
+  s_d185e14dd0c58e::t_102f10c79fa3cf 24,26,36
+tests/test_ui.py
+  s_d185e14dd0c58e::t_9421612358a270 51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e7c24875cddbda11340cb35ba29ffdef773a7b3",
+  "prompts": {},
+  "sessions": {
+    "s_d185e14dd0c58e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d185e14dd0c58e",
+        "model": "unknown"
+      },
+      "human_author": "Hannes Delbeke <3758308+hannesdelbeke@users.noreply.github.com>"
+    }
+  }
+}
