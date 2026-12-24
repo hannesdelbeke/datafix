@@ -22,7 +22,18 @@ class ResultNode(Node):
         self.warning = warning
 
     def __str__(self):
-        return f"ResultNode({self.data_node.data})"
+        return f"ResultNode({self.name})"
+
+    @property
+    def fixes(self):
+        """actions that can repair this result, defined by the validator that created it"""
+        return [action for action in self.actions if action.is_fix and action.parent is self]
+
+    def delete(self):
+        # the DataNode bases its state on its results, so an outdated result has to be removed there too
+        if self in self.data_node.result_nodes:
+            self.data_node.result_nodes.remove(self)
+        super().delete()
 
     @property
     def data(self):

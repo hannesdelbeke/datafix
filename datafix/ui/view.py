@@ -10,6 +10,8 @@ class Ui_Form(QtWidgets.QDialog):
         self.create_ui()
 
     def create_ui(self):
+        self.setWindowTitle("Datafix")
+        self.resize(700, 450)
         # self.set_dark_theme()
 
         # self.dropdown_families = QtWidgets.QComboBox()
@@ -18,6 +20,13 @@ class Ui_Form(QtWidgets.QDialog):
         self.list_child_nodes = QtWidgets.QListWidget()
         self.button_check = QtWidgets.QPushButton("Check All")
         self.button_fix = QtWidgets.QPushButton("Fix All")
+        self.button_fix.setToolTip("Run the fix of every failed result, then check again. Skips warnings.")
+
+        # explains why the selected item failed
+        self.text_details = QtWidgets.QPlainTextEdit()
+        self.text_details.setReadOnly(True)
+        self.text_details.setPlaceholderText("Select an item to see why it failed. Right-click it for actions.")
+        self.text_details.setMaximumHeight(90)
 
         # get list of collector plugins we just ran
         # self.collectors = list(p for p in self.plugins if pyblish.lib.inrange(
@@ -37,13 +46,17 @@ class Ui_Form(QtWidgets.QDialog):
         hlayout = QtWidgets.QHBoxLayout()
         hlayout.addLayout(vlayout_instances)
         hlayout.addLayout(vlayout_validators)
-        self.setLayout(hlayout)
+
+        layout = QtWidgets.QVBoxLayout()
+        layout.addLayout(hlayout)
+        layout.addWidget(self.text_details)
+        self.setLayout(layout)
 
         # connect
         self.button_check.clicked.connect(self.clicked_check)
-        # self.button_fix.clicked.connect(self.clicked_fix)
+        self.button_fix.clicked.connect(self.clicked_fix)
 
-        # disable fix
+        # disable fix, until there is something to fix
         self.button_fix.setEnabled(False)
 
     # todo use action.on to filter when to show. ex. "failedOrWarning"

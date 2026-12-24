@@ -34,13 +34,18 @@ class NodeState(Enum):
     FAIL = "fail"  # run and exception, match AWS
     RUNNING = "running"  # run and running / in progress
     WARNING = "warning"  # warning
+    SKIPPED = "skipped"  # ran, but there was nothing to check
     # PAUSED = "paused"
     # STOPPED = "stopped"
-    # SKIPPED = "skipped"
     # DISABLED = "disabled"
     # PASS
     # WAIT
     # CHOICE
+
+
+def error_message(error: Exception) -> str:
+    """readable reason for an exception, a bare assert has no text so fall back to the exception type"""
+    return str(error) or type(error).__name__
 
 
 class Node:
@@ -65,11 +70,14 @@ class Node:
         self.children: "List[Node]" = []  # nodes created by this node
         self.parent = parent  # node that created this node
 
-        self.child_actions = self.child_actions or []
+        # copy, so appending to an instance never changes the class (and every other instance)
+        self.child_actions = list(self.child_actions or [])
 
-        if name:
+        self.message = ""  # why this node failed, shown in the report and UI
+
+        if name is not None and str(name):  # don't use "if name", data like 0 is a valid name
             self.name = str(name)
-        else:
+        elif self.name is None:  # a subclass can set a name
             self.name = self.__class__.__name__
 
         if parent:
@@ -152,7 +160,11 @@ class Node:
             state = color_text(state=self.state, text=self.state.value)
         else:
             state = self.state.value
-        return f"{self}: {state}"
+        message = f" - {self.message}" if self.message else ""
+        return f"{self}: {state}{message}"
+
+    def __str__(self):
+        return self.name
 
     def __repr__(self):
         return f"{self.__class__.__name__}"
@@ -239,13 +251,15 @@ class Node:
         try:
             # Set the node state to RUNNING at the start
             self._state = NodeState.RUNNING
+            self.message = ""
             yield  # Logic inside the 'with' block executes here
             # check state is not fail or warning, in case something set it to fail while it ran
             if self.state == NodeState.RUNNING:
                 self._state = NodeState.SUCCEED
-        except Exception as e:
+        except BaseException as e:  # also catch Ctrl+C, else an interrupted node isn't marked as failed
             # On exception, set the node state to FAIL and log the error
             self._state = NodeState.FAIL
+            self.message = error_message(e)
             self.log_error(f"'{self.__class__.__name__}' failed running: '{e}'")
-            if DEBUG_MODE or not self.continue_on_fail:
+            if DEBUG_MODE or not self.continue_on_fail or not isinstance(e, Exception):
                 raise e  # Rethrow the exception if continue_on_fail is False
