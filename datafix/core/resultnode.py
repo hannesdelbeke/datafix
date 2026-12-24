@@ -22,7 +22,7 @@ class ResultNode(Node):
         self.warning = warning
 
     def __str__(self):
-        return f"ResultNode({self.data_node.data})"
+        return f"ResultNode({self.name})"
 
     @property
     def fixes(self):
