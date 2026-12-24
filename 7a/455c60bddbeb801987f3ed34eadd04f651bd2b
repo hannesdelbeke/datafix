@@ -1,0 +1,43 @@
+datafix/core/action.py
+  s_de5460aed222d8::t_4323b129ba1e90 7-10,13-14,44-46
+datafix/core/node.py
+  s_de5460aed222d8::t_619f6e294583da 37,46-50,73-76,163-164,251,259
+datafix/core/resultnode.py
+  s_de5460aed222d8::t_13a3dd98831fa0 27-37
+datafix/core/session.py
+  s_de5460aed222d8::t_d8327b5159ab5e 4-11,17-18,22,53-76,88-93,95-96
+datafix/core/validator.py
+  s_de5460aed222d8::t_e0ce63cece6f5a 2-3,12,14,33-36,42,44,50,54,61-64,67-76,82-87,98,100-111
+datafix/ui/qt_utils.py
+  s_de5460aed222d8::t_3d6b23dd643944 2-4,13,16-66,69-70,75-76,78,84,88,97-103
+datafix/ui/validator.py
+  s_de5460aed222d8::t_3d6620df3725af 1-3,5,8,19-22,28,33,43-44,50-69,71-137,141-142,145-153,155-162,177-178,184,190-191,195,203
+datafix/ui/view.py
+  s_de5460aed222d8::t_5dc70a9f80dcbc 13-14,23-29,49-53,57,59
+pyproject.toml
+  s_de5460aed222d8::t_0344d743a4ea8c 13,19
+tests/test_fixes.py
+  s_de5460aed222d8::t_df7f5fa9e16924 1-158
+tests/test_ui.py
+  s_de5460aed222d8::t_5ed02b319ee836 1-113
+tests/test_validator.py
+  s_de5460aed222d8::t_00828cc4a4e750 23-24,38,48,52-53
+.github/workflows/ci.yml
+  s_de5460aed222d8::t_9de4ec032b5aad 12-14,20,23,27,29,33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a455c60bddbeb801987f3ed34eadd04f651bd2b",
+  "prompts": {},
+  "sessions": {
+    "s_de5460aed222d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "daaac0bc-13e2-49ae-a31d-a7444e9cf741",
+        "model": "unknown"
+      },
+      "human_author": "Hannes Delbeke <3758308+hannesdelbeke@users.noreply.github.com>"
+    }
+  }
+}
