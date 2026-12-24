@@ -77,7 +77,7 @@ class Node:
 
         if name is not None and str(name):  # don't use "if name", data like 0 is a valid name
             self.name = str(name)
-        else:
+        elif self.name is None:  # a subclass can set a name
             self.name = self.__class__.__name__
 
         if parent:
