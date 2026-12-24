@@ -1,3 +1,4 @@
+import html
 import inspect
 import logging
 
@@ -99,6 +100,11 @@ class Ui_Form(view.Ui_Form):
                     prefix = "" if node is child_node else f"{node.parent.name}: "
                     lines.append(f"{prefix}{node.message}")
         self.text_details.setPlainText("\n".join(lines))
+
+        docs_url = getattr(session_node, "docs_url", None)  # only validators have docs
+        self.label_docs.setVisible(bool(docs_url))
+        self.label_docs.setToolTip(docs_url or "")
+        self.label_docs.setText(f'<a href="{html.escape(docs_url)}">Open documentation</a>' if docs_url else "")
 
     def select_first_problem(self):
         """select the first failed (or else warning) node, so the user directly sees what's wrong"""

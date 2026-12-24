@@ -12,9 +12,12 @@ class Validator(Node):
     to implement, override self.validate(data)
     results are saved in self.children
     if there is no matching data to validate, the state is SKIPPED
+
+    docs_url: optional link to a page that explains this check, shown in the UI
     """
 
     required_type = None
+    docs_url = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

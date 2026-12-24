@@ -114,6 +114,22 @@ def test_show_keeps_window_alive(window):
     others[0].close()
 
 
+def test_function_check_shows_docstring_and_docs_link(window):
+    def check_name(name):
+        """names should be short"""
+
+    window.session.add_check(check_name, docs_url="https://example.com/?a=1&b=2")
+    window.refresh()
+    window.list_session_nodes.setCurrentRow(2)
+    assert window.text_details.toPlainText() == "names should be short"
+    assert not window.label_docs.isHidden()
+    assert 'href="https://example.com/?a=1&amp;b=2"' in window.label_docs.text()
+
+    for row in (0, 1):  # a collector, and a validator without docs
+        window.list_session_nodes.setCurrentRow(row)
+        assert window.label_docs.isHidden()
+
+
 def test_plain_child_nodes_are_supported(window):
     """a validator that overrides run() can create its own nodes, which have no fixes"""
 
