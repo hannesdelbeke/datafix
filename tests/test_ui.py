@@ -48,7 +48,8 @@ def window():
     session = Session()
     session.append(CollectNames)
     session.append(ValidateName)
-    window = ui.Ui_Form(session=session)
+    window = ui.Ui_Form()
+    window.load_session(session)
     yield window
     window.close()
     app.processEvents()
