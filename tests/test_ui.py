@@ -6,7 +6,7 @@ pytest.importorskip("PySide6")
 
 from PySide6 import QtWidgets  # noqa: E402
 
-from datafix.core import Action, Collector, NodeState, Session, Validator  # noqa: E402
+from datafix.core import Action, Collector, Node, NodeState, Session, Validator  # noqa: E402
 from datafix.ui import validator as ui  # noqa: E402
 
 
@@ -112,3 +112,36 @@ def test_show_keeps_window_alive(window):
     others = [w for w in QtWidgets.QApplication.topLevelWidgets() if isinstance(w, ui.Ui_Form) and w is not window]
     assert others and others[0].isVisible()
     others[0].close()
+
+
+def test_plain_child_nodes_are_supported(window):
+    """a validator that overrides run() can create its own nodes, which have no fixes"""
+
+    class ValidateScene(Validator):
+        def run(self):
+            self.delete_children()
+            Node(parent=self, name="scene units").state = NodeState.FAIL
+            self.set_state_from_children()
+
+    session = Session()
+    session.append(ValidateScene)
+    window.load_session(session)
+    window.button_check.click()
+    assert window.get_selected_node(window.list_child_nodes).name == "scene units"
+
+
+def test_fix_that_raises_is_shown(window):
+    class StrictFix(BrokenFix):
+        continue_on_fail = False
+
+    window.session.children[1].child_actions = [StrictFix]
+    window.button_check.click()
+    window.button_fix.click()
+    assert "mesh is locked" in window.text_details.toPlainText()
+
+
+def test_run_collector_validates_again(window):
+    """new data nodes would show as valid, if they aren't validated yet"""
+    window.button_check.click()
+    window.run_action(window.session.children[0].actions[0])
+    assert window.session.children[0].children[1].state == NodeState.FAIL

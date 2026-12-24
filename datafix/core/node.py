@@ -75,7 +75,7 @@ class Node:
 
         self.message = ""  # why this node failed, shown in the report and UI
 
-        if name:
+        if name is not None and str(name):  # don't use "if name", data like 0 is a valid name
             self.name = str(name)
         else:
             self.name = self.__class__.__name__
@@ -253,10 +253,10 @@ class Node:
             # check state is not fail or warning, in case something set it to fail while it ran
             if self.state == NodeState.RUNNING:
                 self._state = NodeState.SUCCEED
-        except Exception as e:
+        except BaseException as e:  # also catch Ctrl+C, else an interrupted node isn't marked as failed
             # On exception, set the node state to FAIL and log the error
             self._state = NodeState.FAIL
             self.message = error_message(e)
             self.log_error(f"'{self.__class__.__name__}' failed running: '{e}'")
-            if DEBUG_MODE or not self.continue_on_fail:
+            if DEBUG_MODE or not self.continue_on_fail or not isinstance(e, Exception):
                 raise e  # Rethrow the exception if continue_on_fail is False

@@ -52,6 +52,8 @@ class Session(Node):
         for node in self.children:
             node.state = NodeState.INIT  # if a node stops the session, the next ones shouldn't show an old state
             node.message = ""
+            if isinstance(node, Validator):
+                node.delete_children()
         try:
             for node in self.children:
                 with node.node_state_setter():
@@ -59,6 +61,10 @@ class Session(Node):
         finally:
             # a node with continue_on_fail=False raises, don't stay stuck in RUNNING
             self.set_state_from_children()
+            validators = [node for node in self.children if isinstance(node, Validator)]
+            if validators and all(node.state == NodeState.SKIPPED for node in validators):
+                if self.state == NodeState.SUCCEED:
+                    self.state = NodeState.SKIPPED  # don't report success if we didn't check anything
 
     def fix(self):
         """
@@ -69,10 +75,18 @@ class Session(Node):
         for node in list(self.children):
             if not isinstance(node, Validator):
                 continue
-            new_actions = node.fix()
-            if new_actions:
-                actions.extend(new_actions)
-                self.run()
+            new_actions = node.get_fixes()
+            if not new_actions:
+                continue
+            actions.extend(new_actions)
+            try:
+                node.fix()
+            finally:
+                # also validate again if a fix raised, since other fixes already changed the data
+                try:
+                    self.run()
+                except Exception:
+                    pass  # a validator stopped the session, the nodes already saved & logged the reason
         return actions
 
     def adapt(self, instance, required_type: "type"):

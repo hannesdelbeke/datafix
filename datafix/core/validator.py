@@ -64,12 +64,18 @@ class Validator(Node):
 
         return result_node
 
+    def get_fixes(self):
+        """get the fix actions of all failed results (not warnings)"""
+        actions = []
+        for node in self.children:
+            # a validator that overrides run() can have other child nodes
+            if isinstance(node, ResultNode) and node.state == NodeState.FAIL:
+                actions.extend(node.fixes)
+        return actions
+
     def fix(self):
         """run the fix actions of all failed results (not warnings), returns the actions that ran"""
-        actions = []
-        for result_node in self.children:
-            if result_node.state == NodeState.FAIL:
-                actions.extend(result_node.fixes)
+        actions = self.get_fixes()
         for action in actions:
             action.run()
         return actions
@@ -77,8 +83,13 @@ class Validator(Node):
     def run(self):
         """run the validator on all collected DataNodes, and save the results in ResultNodes"""
         self.delete_children()
-        for result_node in self._iter_validate_data_nodes():
-            ...
+        self.message = ""
+        try:
+            for result_node in self._iter_validate_data_nodes():
+                ...
+        except Exception:
+            self.state = NodeState.FAIL
+            raise
         if self.children:
             self.set_state_from_children()
         else:
@@ -102,10 +113,11 @@ class Validator(Node):
 
     def _supports(self, collector, data_node) -> bool:
         """can we validate this data: it has the required type, or can be adapted to it"""
-        if not self.required_type or isinstance(data_node.data, self.required_type):
+        if not self.required_type:
             return True
-        # a collector can override data_type to explicitly declare what it collects
+        # a collector can override data_type to explicitly declare what it collects, else check each item
         is_explicit = type(collector).data_type is not Collector.data_type
-        if is_explicit and collector.data_type and issubclass(collector.data_type, self.required_type):
+        data_type = collector.data_type if is_explicit else None
+        if issubclass(data_type or type(data_node.data), self.required_type):
             return True
         return self.session.find_adapter(data_node.data, self.required_type) is not None

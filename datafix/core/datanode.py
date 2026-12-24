@@ -33,5 +33,11 @@ class DataNode(Node):
     def state(self, state):
         pass
 
+    def delete(self):
+        # results of deleted data are outdated, don't let a fix run on them
+        for result_node in list(self.result_nodes):
+            result_node.delete()
+        super().delete()
+
     def __str__(self):
         return f"DataNode({self.data})"

@@ -2,13 +2,16 @@ import inspect
 import logging
 
 try:
+    from shiboken6 import isValid
     from PySide6 import QtCore, QtWidgets  # pylint: disable=no-name-in-module
     from PySide6.QtGui import QAction
 except ImportError:
+    from shiboken2 import isValid
     from PySide2 import QtCore, QtWidgets
     from PySide2.QtWidgets import QAction
 
 import datafix.core
+from datafix.core.action import Run
 from datafix.ui import view, qt_utils
 
 # hookup states
@@ -57,7 +60,8 @@ class Ui_Form(view.Ui_Form):
         self.fill_list(self.list_session_nodes, self.session.children, self.list_session_nodes.currentRow())
         self.fill_child_list(child_row)
 
-        fix_count = len(self.get_failed_results_with_fix())
+        validators = [node for node in self.session.children if isinstance(node, datafix.core.Validator)]
+        fix_count = sum(len(validator.get_fixes()) for validator in validators)
         self.button_fix.setEnabled(fix_count > 0)
         self.button_fix.setText(f"Fix All ({fix_count})" if fix_count else "Fix All")
 
@@ -113,28 +117,21 @@ class Ui_Form(view.Ui_Form):
         item = list_widget.currentItem()
         return item.data(QtCore.Qt.UserRole) if item else None
 
-    def get_failed_results_with_fix(self):
-        return [
-            result_node
-            for node in self.session.children
-            if isinstance(node, datafix.core.Validator)
-            for result_node in node.children
-            if result_node.state == datafix.core.NodeState.FAIL and result_node.fixes
-        ]
-
     # ---------------- user input ----------------
 
     def run_and_refresh(self, method):
-        """run a method, and update the UI even if it raises. returns None if it raised"""
+        """run a method, and update the UI even if it raises. returns the result and the error"""
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
         try:
-            return method()
+            return method(), None
         except Exception as e:
             # a node with continue_on_fail=False stops the session. The node already saved & logged the reason
             logging.error(f"stopped early: {e}")
+            return None, e
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
-            self.refresh()
+            if isValid(self):  # an action can close the window
+                self.refresh()
 
     def clicked_check(self):
         # run validation
@@ -142,18 +139,22 @@ class Ui_Form(view.Ui_Form):
         self.select_first_problem()
 
     def clicked_fix(self):
-        actions = self.run_and_refresh(self.session.fix)
+        actions, error = self.run_and_refresh(self.session.fix)
         self.select_first_problem()
         self.show_failed_actions(actions or [])
+        if error:
+            self.text_details.appendPlainText(f"Fix All stopped early: {error}")
 
     def run_action(self, action):
         def run():
             action.run()
-            if action.is_fix:
+            is_new_data = isinstance(action, Run) and isinstance(action.parent, datafix.core.Collector)
+            if action.is_fix or is_new_data:
                 self.session.run()  # the data changed, so validate again
 
         self.run_and_refresh(run)
-        self.show_failed_actions([action])
+        if isValid(self):
+            self.show_failed_actions([action])
 
     def show_failed_actions(self, actions):
         """a failed action isn't visible in the lists, so mention it in the details"""
