@@ -1,0 +1,33 @@
+datafix/core/datanode.py
+  s_de5460aed222d8::t_f4defbc97ffb25 36-41
+datafix/core/node.py
+  s_de5460aed222d8::t_d09d014ba31f17 78,256,261
+datafix/core/session.py
+  s_de5460aed222d8::t_819a07f8b6ca42 55-56,64-67,78-89
+datafix/core/validator.py
+  s_de5460aed222d8::t_a8b4450480203a 67-75,78,86-92,116,118,120-121
+datafix/ui/validator.py
+  s_de5460aed222d8::t_8ec8c6c20c2654 5,9,14,63-64,123,126,130,133-134,142,145-146,151-152,156-157
+tests/test_fixes.py
+  s_de5460aed222d8::t_6b6d86529563e0 104,114
+tests/test_rerun_and_stop.py
+  s_de5460aed222d8::t_7eb723de66fed6 1-187
+tests/test_ui.py
+  s_de5460aed222d8::t_337b8667294c4e 9,115-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e521da4eb06596d182f05a8e4698c313c78d4507",
+  "prompts": {},
+  "sessions": {
+    "s_de5460aed222d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "daaac0bc-13e2-49ae-a31d-a7444e9cf741",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Hannes Delbeke <3758308+hannesdelbeke@users.noreply.github.com>"
+    }
+  }
+}
