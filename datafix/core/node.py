@@ -163,6 +163,9 @@ class Node:
         message = f" - {self.message}" if self.message else ""
         return f"{self}: {state}{message}"
 
+    def __str__(self):
+        return self.name
+
     def __repr__(self):
         return f"{self.__class__.__name__}"
 

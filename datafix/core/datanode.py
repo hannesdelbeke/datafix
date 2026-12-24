@@ -40,4 +40,4 @@ class DataNode(Node):
         super().delete()
 
     def __str__(self):
-        return f"DataNode({self.data})"
+        return f"DataNode({self.name})"
