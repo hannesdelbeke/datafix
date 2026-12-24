@@ -1,0 +1,25 @@
+datafix/core/validator.py
+  s_de5460aed222d8::t_94a000b11d19bd 15-16,20
+datafix/ui/validator.py
+  s_de5460aed222d8::t_efcc3d9f788d0b 1,100-104
+datafix/ui/view.py
+  s_de5460aed222d8::t_ab55aad5615176 2,4,31-37,60
+tests/test_ui.py
+  s_de5460aed222d8::t_a75f4350008fb5 115-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ab3d5f0accabd65eef7a27739d3e6db0c308244",
+  "prompts": {},
+  "sessions": {
+    "s_de5460aed222d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "daaac0bc-13e2-49ae-a31d-a7444e9cf741",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Hannes Delbeke <3758308+hannesdelbeke@users.noreply.github.com>"
+    }
+  }
+}
