@@ -33,3 +33,14 @@ def test_warning_2_nodes():
     node1.warning = True
     assert node2.warning == False
     assert node2.state == NodeState.FAIL
+
+
+def test_class_name_attribute_is_used():
+    """actions set a readable name on the class, to show in the UI menu"""
+
+    class SelectNodeByName(Node):
+        name = "Select Node"
+
+    assert SelectNodeByName().name == "Select Node"
+    assert SelectNodeByName(name="custom").name == "custom"
+    assert Node().name == "Node"
